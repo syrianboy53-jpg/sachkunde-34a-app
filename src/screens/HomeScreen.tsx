@@ -1,291 +1,148 @@
-import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, I18nManager } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 import { categories } from '../data/categories';
-import { getProgress } from '../utils/storage';
-import { UserProgress } from '../types';
-import { RootStackParamList } from '../navigation/AppNavigator';
+import { RootStackParamList, TabParamList } from '../navigation/AppNavigator';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
-type Props = {
-  navigation: NativeStackNavigationProp<RootStackParamList, 'MainTabs'>;
-};
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-export default function HomeScreen({ navigation }: Props) {
-  const [progress, setProgress] = useState<UserProgress | null>(null);
+const { width } = Dimensions.get('window');
 
-  useFocusEffect(
-    useCallback(() => {
-      getProgress().then(setProgress);
-    }, [])
-  );
+export default function HomeScreen() {
+  const navigation = useNavigation<NavigationProp>();
 
-  const completedCount = progress?.completedCategories.length || 0;
-  const totalCategories = categories.length;
-  const percentage = Math.round((completedCount / totalCategories) * 100);
+  const totalQuestions = categories.reduce((sum, cat) => sum + cat.questions.length, 0);
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.hero}>
-        <Text style={styles.heroEmoji}>🛡️</Text>
-        <Text style={styles.heroTitle}>امتحان §34a GewO</Text>
-        <Text style={styles.heroSubtitle}>Sachkundeprüfung</Text>
-        <Text style={styles.heroDesc}>
-          تطبيق شامل للتحضير لامتحان الخبرة المهنية في مجال الحراسة والأمن الخاص في ألمانيا
-        </Text>
-        <Text style={styles.heroDescDe}>
-          Vorbereitung auf die Sachkundeprüfung nach §34a GewO
-        </Text>
-      </View>
-
-      <View style={styles.progressCard}>
-        <Text style={styles.progressTitle}>تقدمك في الدراسة</Text>
-        <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${percentage}%` }]} />
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <View style={styles.heroSection}>
+        <View style={styles.flagStripe}>
+          <View style={[styles.stripe, { backgroundColor: '#007A3D' }]} />
+          <View style={[styles.stripe, { backgroundColor: '#FFFFFF' }]}>
+            <Text style={styles.flagStars}>★ ★ ★</Text>
+          </View>
+          <View style={[styles.stripe, { backgroundColor: '#007A3D' }]} />
         </View>
-        <Text style={styles.progressText}>
-          {completedCount} من {totalCategories} مواضيع مكتملة ({percentage}%)
-        </Text>
+        <View style={styles.heroContent}>
+          <Text style={styles.heroEmoji}>🛡️</Text>
+          <Text style={styles.heroTitle}>§34a Sachkundeprüfung</Text>
+          <Text style={styles.heroSubtitle}>امتحان الخبرة المهنية - شرح بالعربي</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>{totalQuestions}+</Text>
+              <Text style={styles.statLabel}>سؤال</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>9</Text>
+              <Text style={styles.statLabel}>أقسام</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>🇩🇪</Text>
+              <Text style={styles.statLabel}>ألماني + عربي</Text>
+            </View>
+          </View>
+        </View>
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>المواضيع</Text>
-        {categories.map((cat) => {
-          const isCompleted = progress?.completedCategories.includes(cat.id);
-          return (
-            <TouchableOpacity
-              key={cat.id}
-              style={[styles.categoryCard, { borderLeftColor: cat.color }]}
-              onPress={() => navigation.navigate('CategoryDetail', { categoryId: cat.id })}
-            >
-              <View style={styles.categoryLeft}>
-                <Text style={styles.categoryIcon}>{cat.icon}</Text>
-              </View>
-              <View style={styles.categoryContent}>
-                <Text style={styles.categoryTitle}>{cat.titleAr}</Text>
+      <TouchableOpacity
+        style={styles.examButton}
+        onPress={() => navigation.navigate('ExamSimulation')}
+      >
+        <View style={styles.examButtonContent}>
+          <Text style={styles.examButtonEmoji}>📝</Text>
+          <View>
+            <Text style={styles.examButtonTitle}>الامتحان التجريبي الشامل</Text>
+            <Text style={styles.examButtonDesc}>82 سؤال • 120 دقيقة • محاكاة حقيقية</Text>
+          </View>
+        </View>
+        <Text style={styles.examButtonArrow}>←</Text>
+      </TouchableOpacity>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>أقسام الامتحان</Text>
+        <Text style={styles.sectionSubtitle}>اختر القسم الذي تريد دراسته</Text>
+      </View>
+
+      {categories.map((cat, index) => (
+        <TouchableOpacity
+          key={cat.id}
+          style={styles.categoryCard}
+          onPress={() => navigation.navigate('CategoryDetail', { categoryId: cat.id })}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.categoryAccent, { backgroundColor: cat.color }]} />
+          <View style={styles.categoryContent}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryIcon}>{cat.icon}</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitleAr}>{cat.titleAr}</Text>
                 <Text style={styles.categoryTitleDe}>{cat.titleDe}</Text>
-                <Text style={styles.questionCount}>{cat.questions.length} سؤال</Text>
               </View>
-              <View style={styles.categoryRight}>
-                {isCompleted ? (
-                  <Text style={styles.completedBadge}>تم</Text>
-                ) : (
-                  <Text style={styles.arrow}>›</Text>
-                )}
+            </View>
+            <View style={styles.categoryFooter}>
+              <View style={[styles.questionBadge, { backgroundColor: cat.color + '20' }]}>
+                <Text style={[styles.questionBadgeText, { color: cat.color }]}>
+                  {cat.questions.length} سؤال
+                </Text>
               </View>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+              <Text style={styles.categoryArrow}>←</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+      ))}
 
-      <View style={styles.statsSection}>
-        <Text style={styles.sectionTitle}>إحصائيات سريعة</Text>
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{categories.reduce((sum, c) => sum + c.questions.length, 0)}</Text>
-            <Text style={styles.statLabel}>سؤال</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{categories.length}</Text>
-            <Text style={styles.statLabel}>موضوع</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{progress?.quizResults.length || 0}</Text>
-            <Text style={styles.statLabel}>اختبار مكتمل</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>شرح كامل بالعربي 🇩🇪 🇸🇦</Text>
-      </View>
+      <View style={styles.bottomPadding} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
+  container: { flex: 1, backgroundColor: '#f0f2f5' },
+  heroSection: { backgroundColor: '#1a237e', overflow: 'hidden' },
+  flagStripe: { flexDirection: 'row', height: 6 },
+  stripe: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  flagStars: { color: '#CE1126', fontSize: 3, fontWeight: 'bold' },
+  heroContent: { padding: 25, alignItems: 'center' },
+  heroEmoji: { fontSize: 50, marginBottom: 10 },
+  heroTitle: { fontSize: 26, fontWeight: 'bold', color: '#FFD54F', textAlign: 'center' },
+  heroSubtitle: { fontSize: 16, color: '#90CAF9', marginTop: 6, textAlign: 'center', writingDirection: 'rtl' as const },
+  statsRow: { flexDirection: 'row', marginTop: 20, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, padding: 12, width: '100%' },
+  statBox: { flex: 1, alignItems: 'center' },
+  statNumber: { fontSize: 22, fontWeight: 'bold', color: '#FFD54F' },
+  statLabel: { fontSize: 12, color: '#90CAF9', marginTop: 2, writingDirection: 'rtl' as const },
+  statDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.2)' },
+  examButton: {
+    backgroundColor: '#E53935', margin: 15, borderRadius: 16, padding: 18,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    elevation: 4, shadowColor: '#E53935', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8,
   },
-  hero: {
-    backgroundColor: '#1a237e',
-    padding: 30,
-    alignItems: 'center',
-  },
-  heroEmoji: {
-    fontSize: 50,
-    marginBottom: 10,
-  },
-  heroTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FFD54F',
-    textAlign: 'center',
-  },
-  heroSubtitle: {
-    fontSize: 18,
-    color: '#90CAF9',
-    marginTop: 5,
-  },
-  heroDesc: {
-    fontSize: 14,
-    color: '#fff',
-    textAlign: 'center',
-    marginTop: 15,
-    lineHeight: 22,
-    writingDirection: 'rtl' as const,
-  },
-  heroDescDe: {
-    fontSize: 12,
-    color: '#90CAF9',
-    textAlign: 'center',
-    marginTop: 8,
-    fontStyle: 'italic',
-  },
-  progressCard: {
-    backgroundColor: '#fff',
-    margin: 15,
-    padding: 20,
-    borderRadius: 12,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  progressTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1a237e',
-    textAlign: 'right',
-    writingDirection: 'rtl' as const,
-    marginBottom: 10,
-  },
-  progressBar: {
-    height: 12,
-    backgroundColor: '#E8EAF6',
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#4CAF50',
-    borderRadius: 6,
-  },
-  progressText: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'right',
-    writingDirection: 'rtl' as const,
-    marginTop: 8,
-  },
-  section: {
-    padding: 15,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1a237e',
-    textAlign: 'right',
-    writingDirection: 'rtl' as const,
-    marginBottom: 15,
-  },
+  examButtonContent: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  examButtonEmoji: { fontSize: 35, marginRight: 14 },
+  examButtonTitle: { color: '#fff', fontSize: 17, fontWeight: 'bold', writingDirection: 'rtl' as const },
+  examButtonDesc: { color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 3, writingDirection: 'rtl' as const },
+  examButtonArrow: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
+  sectionHeader: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 8 },
+  sectionTitle: { fontSize: 20, fontWeight: 'bold', color: '#1a237e', writingDirection: 'rtl' as const, textAlign: 'right' },
+  sectionSubtitle: { fontSize: 13, color: '#666', writingDirection: 'rtl' as const, textAlign: 'right', marginTop: 2 },
   categoryCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    borderLeftWidth: 4,
+    backgroundColor: '#fff', marginHorizontal: 15, marginBottom: 10, borderRadius: 14,
+    flexDirection: 'row', overflow: 'hidden',
+    elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4,
   },
-  categoryLeft: {
-    marginRight: 12,
-  },
-  categoryIcon: {
-    fontSize: 30,
-  },
-  categoryContent: {
-    flex: 1,
-  },
-  categoryTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    writingDirection: 'rtl' as const,
-    textAlign: 'left',
-  },
-  categoryTitleDe: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 2,
-  },
-  questionCount: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 4,
-    writingDirection: 'rtl' as const,
-    textAlign: 'left',
-  },
-  categoryRight: {
-    marginLeft: 10,
-  },
-  completedBadge: {
-    backgroundColor: '#4CAF50',
-    color: '#fff',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    fontSize: 12,
-    fontWeight: 'bold',
-    overflow: 'hidden',
-  },
-  arrow: {
-    fontSize: 24,
-    color: '#999',
-  },
-  statsSection: {
-    padding: 15,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#fff',
-    padding: 15,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginHorizontal: 5,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  statNumber: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#1a237e',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 4,
-  },
-  footer: {
-    padding: 20,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 14,
-    color: '#999',
-  },
+  categoryAccent: { width: 5 },
+  categoryContent: { flex: 1, padding: 16 },
+  categoryHeader: { flexDirection: 'row', alignItems: 'center' },
+  categoryIcon: { fontSize: 32, marginRight: 14 },
+  categoryInfo: { flex: 1 },
+  categoryTitleAr: { fontSize: 16, fontWeight: 'bold', color: '#333', writingDirection: 'rtl' as const, textAlign: 'left' },
+  categoryTitleDe: { fontSize: 12, color: '#888', marginTop: 2 },
+  categoryFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
+  questionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  questionBadgeText: { fontSize: 12, fontWeight: '600' },
+  categoryArrow: { fontSize: 18, color: '#999', fontWeight: 'bold' },
+  bottomPadding: { height: 20 },
 });
