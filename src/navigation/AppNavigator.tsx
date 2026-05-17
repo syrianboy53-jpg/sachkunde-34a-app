@@ -12,12 +12,14 @@ import QuizResultScreen from '../screens/QuizResultScreen';
 import ExamInfoScreen from '../screens/ExamInfoScreen';
 import SourcesScreen from '../screens/SourcesScreen';
 import ProgressScreen from '../screens/ProgressScreen';
+import ExamSimulationScreen from '../screens/ExamSimulationScreen';
 
 export type RootStackParamList = {
   MainTabs: undefined;
   CategoryDetail: { categoryId: string };
   Quiz: { categoryId: string };
   QuizResult: { categoryId: string; score: number; total: number };
+  ExamSimulation: undefined;
 };
 
 export type TabParamList = {
@@ -122,6 +124,11 @@ export default function AppNavigator() {
           name="QuizResult"
           component={QuizResultScreen}
           options={{ title: 'نتيجة الاختبار', headerBackVisible: false }}
+        />
+        <Stack.Screen
+          name="ExamSimulation"
+          component={ExamSimulationScreen}
+          options={{ title: 'الامتحان التجريبي', headerBackVisible: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>
